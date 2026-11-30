@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pajęcza Szkoła Magii – liczenie do 100</title>
+<style>
+:root{--o:#ff8a1f;--p:#7b3fe4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -10%,#35176a,#120a1f 65%);color:#f3ecff;font-family:"Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:520px;padding:14px;text-align:center}
+h1{font-family:Georgia,"Palatino Linotype",serif;font-size:1.6rem;color:var(--o);margin:.3em 0}
+h2{font-family:Georgia,serif;color:var(--o);margin:.2em 0}
+.card{background:#1f1233;border:2px solid #3a2262;border-radius:20px;padding:14px;margin:12px 0}
+button{font:inherit;font-weight:bold;font-size:1.05rem;color:#fff;background:var(--p);border:0;border-radius:14px;padding:12px 14px;cursor:pointer}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid #fff}
+button.o{background:var(--o);color:#25103d}
+button.g{background:#3a2262}
+.opts{display:flex;gap:8px;margin:8px 0}
+.opts button{flex:1;background:#3a2262;font-size:.95rem}
+.opts .sel{background:var(--p);outline:3px solid var(--o)}
+#bar{height:10px;background:#3a2262;border-radius:9px;overflow:hidden;margin:6px 0}
+#bar i{display:block;height:100%;background:var(--o);width:0;transition:width .4s}
+.top{display:flex;justify-content:space-between;font-weight:bold}
+#q{font-size:3rem;font-weight:bold;margin:8px 0}
+#ans{font-size:2.4rem;min-width:140px;display:inline-block;border:3px dashed var(--p);border-radius:14px;padding:2px 14px}
+#msg{min-height:2.8em;color:#ffd9a8;margin:8px 0}
+#hint{background:#2a1850;border-radius:12px;padding:8px;margin:8px 0;color:#d9c8ff;line-height:1.5}
+#hint:empty{display:none}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:8px auto}
+.pad button{font-size:1.6rem;padding:14px 0}
+.stk{font-size:2rem;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.stk .lk{opacity:.3}
+.big{font-size:3rem}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fall{position:fixed;top:-50px;animation-name:fall;animation-timing-function:linear;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.fall,.shake{animation:none}}
+button:disabled{opacity:.4;cursor:not-allowed}
+.shop{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.it{font-size:2rem}.it small{display:block;font-size:.72rem;color:#d9c8ff}.it .lk{opacity:.35}
+.it button{font-size:.8rem;padding:6px 2px;width:100%}
+.top{align-items:center}.av svg{width:100%;height:auto;display:block}.top .av{width:56px}section>.av{width:170px;margin:6px auto}
+table{width:100%;border-collapse:collapse;font-size:.8rem;text-align:left}td{padding:3px 4px;border-bottom:1px solid #3a2262}.l{text-align:left;font-size:.9rem;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h1>🕷️ Pajęcza Szkoła Magii 🪄</h1>
+
+<section id="menu">
+  <div class="card">
+    <b>Co ćwiczymy?</b>
+    <div class="opts">
+      <button data-k="mode" data-v="add">➕ Dodawanie</button>
+      <button data-k="mode" data-v="sub">➖ Odejmowanie</button>
+      <button data-k="mode" data-v="mix" class="sel">🎲 Razem</button>
+    </div>
+    <small>Działania do 100 z przejściem przez dziesiątkę, np. 38 + 7 albo 52 − 8.</small>
+  </div>
+  <p>Za dobre odpowiedzi dostajesz 🕷️ pająki. Wydaj je na podpowiedzi, na czarodziejski wynik albo na ubrania dla czarodziejki!</p>
+  <button class="o" id="go">Zaczynamy! 🕸️</button>
+  <div class="av"></div>
+  <div class="card" id="col"></div>
+  <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="g" id="rs">🗑️ Zacznij od nowa</button><button class="g" id="hv">📊 Historia (dla rodzica)</button></div>
+</section>
+
+<section id="game" hidden>
+  <div class="top"><span id="cnt"></span><span class="av"></span><span id="sc"></span></div>
+  <div id="bar"><i></i></div>
+  <div id="q"></div>
+  <div id="ans" aria-live="polite"></div>
+  <div id="msg"></div>
+  <div id="hint"></div>
+  <div class="opts"><button id="hb"></button><button id="ab"></button></div>
+  <div class="pad" id="pad"></div>
+</section>
+
+<section id="end" hidden>
+  <div class="av"></div>
+  <div class="card" id="res"></div>
+  <div class="card" id="col2"></div>
+  <button class="o" id="again">Jeszcze raz! 🕷️</button>
+  <button class="g" id="home">Menu</button>
+</section>
+<section id="hist" hidden>
+  <h2>📊 Historia (dla rodzica)</h2>
+  <div class="card l" id="hbody"></div>
+  <button class="g" id="hback">← Wróć</button> <button class="g" id="hclr">Wyczyść historię</button>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const S={mode:'mix',lvl:'3'},HP=[3,4],AP=10,IT=[['👔','Krawat',15],['👢','Buty',25],['🧣','Szalik',40],['👓','Okulary',55],['🧥','Szata',70],['🎩','Kapelusz',90],['🪄','Różdżka',110],['🕷️','Broszka',130]];
+const PR=['Mroczno dobrze! 🖤','Czary-mary, poprawnie! 🪄','Pająki są pod wrażeniem 🕷️','Prawie się uśmiechnęłam… 🖤','Dziesięć punktów dla Pajęczego Domu! 🕸️','Brawo, czarodzieju! 🦉'];
+let g;
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let W=+ld('psp',5),own=(()=>{try{return JSON.parse(ld('psc','[]'))}catch(e){return[]}})();
+const wal=()=>{sv('psp',W);$('#sc').textContent='🕷️ '+W};
+function avatar(){const h=i=>own.includes(i),sk='#f2d3b8',bk='#1c1030',br=a=>a.map((x,j)=>`<ellipse cx="${x}" cy="${62+j*14}" rx="6" ry="7"/>`).join('');
+return `<svg viewBox="0 -26 120 208" role="img" aria-label="Czarodziejka">
+<g fill="${sk}"><rect x="46" y="140" width="10" height="36"/><rect x="64" y="140" width="10" height="36"/><ellipse cx="51" cy="176" rx="8" ry="4"/><ellipse cx="69" cy="176" rx="8" ry="4"/><rect x="28" y="84" width="12" height="44" rx="6"/><rect x="80" y="84" width="12" height="44" rx="6"/><rect x="54" y="68" width="12" height="18"/></g>
+${h(1)?'<g fill="#3b2314"><rect x="42" y="160" width="18" height="20" rx="5"/><rect x="60" y="160" width="18" height="20" rx="5"/></g>':''}
+<g fill="#fff"><rect x="28" y="84" width="12" height="22" rx="6"/><rect x="80" y="84" width="12" height="22" rx="6"/><rect x="40" y="80" width="40" height="46" rx="6"/></g>
+<polygon points="38,122 82,122 92,152 28,152" fill="#6b6477"/>
+${h(0)?'<polygon points="57,82 63,82 65,108 60,114 55,108" fill="#7b3fe4"/>':''}
+${h(4)?`<g fill="${bk}" stroke="#7b3fe4" stroke-width="1.5"><path d="M36 82L56 84L54 164Q40 168 22 160Z"/><path d="M84 82L64 84L66 164Q80 168 98 160Z"/><rect x="25" y="84" width="15" height="46" rx="7"/><rect x="80" y="84" width="15" height="46" rx="7"/></g>`:''}
+${h(7)?'<circle cx="44" cy="100" r="7" fill="#ff8a1f"/><text x="44" y="104" font-size="10" text-anchor="middle">🕷️</text>':''}
+${h(2)?'<g fill="#ff8a1f"><rect x="44" y="74" width="32" height="11" rx="5"/><rect x="62" y="82" width="10" height="36" rx="3"/></g><g fill="#1c1030"><rect x="51" y="74" width="4" height="11"/><rect x="65" y="74" width="4" height="11"/><rect x="62" y="94" width="10" height="4"/><rect x="62" y="106" width="10" height="4"/></g>':''}
+<g fill="${sk}"><circle cx="34" cy="132" r="6"/><circle cx="86" cy="132" r="6"/><circle cx="60" cy="50" r="26"/></g>
+<ellipse cx="51" cy="52" rx="2.2" ry="3" fill="#1a1024"/><ellipse cx="69" cy="52" rx="2.2" ry="3" fill="#1a1024"/><path d="M54 64h12" stroke="#7a4b4b" stroke-width="2" stroke-linecap="round"/>
+<path d="M33 54Q32 20 60 20Q88 20 87 54Q82 32 60 32Q38 32 33 54Z" fill="#1a1024"/>
+${h(3)?'<g fill="none" stroke="#ff8a1f" stroke-width="2"><circle cx="51" cy="52" r="8"/><circle cx="69" cy="52" r="8"/><path d="M59 52h2"/></g>':''}
+<g fill="#1a1024">${br([33,31,30,30])}${br([87,89,90,90])}</g><circle cx="30" cy="112" r="3" fill="#7b3fe4"/><circle cx="90" cy="112" r="3" fill="#7b3fe4"/>
+${h(5)?`<ellipse cx="60" cy="27" rx="35" ry="7" fill="${bk}" stroke="#7b3fe4" stroke-width="1.5"/><path d="M42 27Q56 0 74 -22Q76 8 79 27Z" fill="${bk}" stroke="#7b3fe4" stroke-width="1.5"/><rect x="43" y="19" width="35" height="6" fill="#ff8a1f"/>`:''}
+${h(6)?'<path d="M88 130L108 98" stroke="#d9a066" stroke-width="3.5" stroke-linecap="round"/><circle cx="109" cy="96" r="3.5" fill="#ffe27a"/>':''}
+</svg>`}
+function col(){wal();document.querySelectorAll('.av').forEach(e=>e.innerHTML=avatar());const h=`<b>🕷️ ${W} w sakiewce · Szafa czarodziejki</b><div class="shop">`+IT.map((t,i)=>own.includes(i)?`<div class="it"><span>${t[0]}</span><small>${t[1]}</small><small>✔ masz</small></div>`:`<div class="it"><span class="lk">${t[0]}</span><small>${t[1]}</small><button data-b="${i}" ${W<t[2]?'disabled':''}>${t[2]} 🕷️</button></div>`).join('')+'</div>';$('#col').innerHTML=h;$('#col2').innerHTML=h}
+document.addEventListener('click',e=>{const i=e.target.dataset.b;if(i===undefined)return;const t=IT[i];if(W<t[2]||own.includes(+i))return;W-=t[2];own.push(+i);sv('psc',JSON.stringify(own));col();rain([t[0],'🕷️'],24)});
+function btns(){const h=$('#hb'),a=$('#ab');
+  h.textContent=g.h>=2?'💡 To wszystko':`💡 Podpowiedź (${HP[g.h]} 🕷️)`;h.disabled=g.lock||g.buy||g.h>=2||W<HP[g.h];
+  a.textContent=`🔮 Wynik (${AP} 🕷️)`;a.disabled=g.lock||g.buy||W<AP}
+
+document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{S[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x==b))});
+
+function gen(){const mx=S.lvl=='1'?20:100;
+  for(let i=0;i<400;i++){
+    const add=S.mode=='add'||(S.mode=='mix'&&Math.random()<.5);
+    const a=R(2,mx),b=S.lvl=='1'?R(2,mx):R(2,Math.random()<.4?9:mx);
+    if(add?a+b>mx:b>=a)continue;
+    const c=add?a%10+b%10>=10:b%10>a%10;
+    if(S.lvl=='2'&&c||S.lvl=='3'&&!c)continue;
+    const k=a+(add?'+':'-')+b;if(g.seen.has(k))continue;g.seen.add(k);
+    return{a,b,add,r:add?a+b:a-b}}
+  return{a:12,b:5,add:true,r:17}}
+
+/* Podpowiedzi: pokazują sposób liczenia, nigdy wyniku końcowego */
+function hint(a,b,add){const o=b%10,t=b-o,ao=a%10;let r;
+  if(add){
+    if(o>=7){r=10-o;return[`Zamiast +${b} policz +${b+r}, a potem cofnij się o ${r}.`,`${a} + ${b+r} = ${a+b+r}. Teraz odejmij ${r}.`]}
+    if(ao+o>=10){r=10-ao;return[`Dopełnij ${a} do pełnej dziesiątki, a resztę dodaj potem.`,b==r?`Ile brakuje do następnej dziesiątki po ${a}? Porównaj to z ${b}.`:`${a} + ${r} = ${a+r}. Zostało jeszcze ${b-r} do dodania.`]}
+    if(o==0)return[`Dodajesz same dziesiątki. Jedności zostają bez zmian.`,`Policz dziesiątki: ${(a-ao)/10} + ${t/10}. Na końcu dopisz ${ao} jedności.`]
+    if(t>0)return[`Rozbij ${b} na ${t} i ${o}. Dodaj najpierw dziesiątki, potem jedności.`,`${a} + ${t} = ${a+t}. Zostało jeszcze +${o}.`]
+    return[`Dodaj same jedności: ${ao} + ${b}. Dziesiątki zostają.`,`Dziesiątki (${a-ao}) zostają. Policz ${ao} + ${b} i dopisz.`]
+  }
+  if(o==0)return[`Odejmujesz same dziesiątki. Jedności zostają bez zmian.`,`Policz dziesiątki: ${(a-ao)/10} − ${t/10}. Na końcu dopisz ${ao} jedności.`]
+  if(b>=10&&a-b<=8&&b+10-o<=a){const n=b+10-o;return[`${a} jest blisko ${b}. Policz, ile brakuje, żeby z ${b} dojść do ${a}.`,`${b} + ${10-o} = ${n}. Policz jeszcze, ile brakuje od ${n} do ${a}.`]}
+  if(o>=7&&b+10-o<=a){r=10-o;return[`Zamiast −${b} odejmij −${b+r}, a potem dodaj ${r}.`,`${a} − ${b+r} = ${a-b-r}. Teraz dodaj ${r}.`]}
+  if(ao<o){
+    if(ao>0)return[`Najpierw odejmij ${ao}, żeby dojść do pełnej dziesiątki. Resztę odejmij potem.`,`${a} − ${ao} = ${a-ao}. Zostało jeszcze ${b-ao} do odjęcia.`]
+    if(t>0)return[`Odejmij najpierw ${t}, potem ${o} jedności.`,`${a} − ${t} = ${a-t}. Zostało jeszcze −${o}. Pomyśl o ${a-t} jak o ${a-t-10} + 10.`]
+    if(a==10)return[`Policz wstecz od 10 o ${o} kroków.`,`Cofaj się po jednej liczbie, ${o} razy.`]
+    return[`Pomyśl o ${a} jak o ${a-10} + 10. Odejmij ${o} od tej dziesiątki.`,`10 − ${o} = ${10-o}. Dodaj to do ${a-10}.`]
+  }
+  if(t>0)return[`Odejmij osobno dziesiątki (${t}) i jedności (${o}).`,`${a} − ${t} = ${a-t}. Zostało jeszcze −${o}.`]
+  return[`Odejmij same jedności: ${ao} − ${b}. Dziesiątki zostają.`,`Dziesiątki (${a-ao}) zostają. Policz ${ao} − ${b} i dopisz.`]
+}
+
+function show(){$('#ans').textContent=g.ans||'…';$('#cnt').textContent=`Pytanie ${g.i}/${Math.max(10,g.i)}`;wal();$('#bar i').style.width=Math.min(100,(g.i-1)*10)+'%';btns()}
+function next(){
+  const r=g.rq.findIndex(x=>x.due<=g.i+1);
+  if(g.i>=10&&!g.rq.length)return end();
+  const x=r>=0?g.rq.splice(r,1)[0]:g.i>=10?g.rq.shift():null;
+  g.rp=!!x;g.q=x?x.q:gen();g.i++;g.t=0;g.h=0;g.ans='';g.lock=false;g.buy=false;g.t0=Date.now();
+  $('#q').textContent=`${g.q.a} ${g.q.add?'+':'−'} ${g.q.b} = ?`;
+  $('#hint').innerHTML='';$('#msg').textContent=x?'Powtórka! Już było to działanie. Teraz spróbuj sam 🕷️':'Ile to jest?';show()}
+
+function check(){
+  if(g.lock||!g.ans)return;
+  if(+g.ans==g.q.r){
+    if(g.buy){g.lock=true;$('#msg').textContent='Dobrze! Za chwilę spróbujesz sam 🕷️';show();return void setTimeout(next,1600)}
+    g.lock=true;g.c++;g.st++;log('ok');
+    let p=g.t==0&&!g.h?3:g.t<2?2:1,m=PR[R(0,PR.length-1)];
+    if(g.st%3==0){p+=2;m+=' Seria 3: bonus +2 🕷️! 🪄'}
+    g.s+=p;W+=p;$('#msg').textContent=m+` (+${p} 🕷️)`;show();
+    rain(['🕷️','🕷️','🕷️','🕸️'],6+p*3);setTimeout(next,1500);
+  }else{
+    if(g.buy){g.ans='';$('#msg').textContent='Wynik jest wyżej. Przepisz go 🔮';show();return}
+    g.t++;g.st=0;const a=$('#ans');a.classList.add('shake');setTimeout(()=>a.classList.remove('shake'),400);
+    if(g.t>=3){g.lock=true;g.rq.push({q:g.q,due:g.i+2});log('fail');$('#msg').textContent=`To było trudne. Wynik to ${g.q.r}. Następnym razem się uda! 🦉`;setTimeout(next,2800)}
+    else{$('#msg').textContent='Jeszcze nie… Spróbuj ponownie albo weź podpowiedź 💡';g.ans=''}
+    show();
+  }
+}
+
+$('#hb').onclick=()=>{if(g.lock||g.buy||g.h>=2||W<HP[g.h])return;W-=HP[g.h];g.h++;const h=hint(g.q.a,g.q.b,g.q.add);$('#hint').innerHTML='🔮 '+h.slice(0,g.h).join('<br>');show()};
+$('#ab').onclick=()=>{if(g.lock||g.buy||W<AP)return;W-=AP;g.buy=true;g.st=0;g.ans='';const h=hint(g.q.a,g.q.b,g.q.add);
+  $('#hint').innerHTML='🔮 '+h.join('<br>')+`<br><b>Wynik: ${g.q.r}</b>`;
+  $('#msg').textContent='Zrozum, jak to policzyć, i wpisz wynik. To działanie wróci za chwilę! 🔮';
+  g.rq.push({q:g.q,due:g.i+2});log('buy');show()};
+
+function end(){
+  $('#game').hidden=true;$('#end').hidden=false;
+  const c=Math.round(g.c*10/g.i),t=c==10?'Mistrz Pająków 👑':c>=8?'Czarodziej Liczb 🧙':c>=6?'Uczeń Magii 🪄':'Młody Pajączek 🕷️';
+  const b=c==10?12:c>=8?5:0;W+=b;
+  $('#res').innerHTML=`<h2>${t}</h2><p>Dobre odpowiedzi: ${g.c}/${g.i}<br>Zdobyte: 🕷️ ${g.s}${b?` + premia ${b} 🕷️`:''}</p>`+(c>=8?'<p>Kup czarodziejce nowe ubranie albo zachowaj pająki na podpowiedzi!</p>':'<p>Spróbuj jeszcze raz. Pajączki w ciebie wierzą!</p>');
+  col();rain(c>=8?['🕷️','🎃','🦇','🪄','🦉']:['🕷️'],c>=8?40:12)}
+
+function rain(a,n){for(let i=0;i<n;i++){const s=document.createElement('span');s.className='fall';s.textContent=a[i%a.length];
+  s.style.cssText=`left:${R(0,95)}%;animation-duration:${R(15,35)/10}s;animation-delay:${R(0,8)/10}s;font-size:${R(18,40)}px`;
+  document.body.append(s);setTimeout(()=>s.remove(),4500)}}
+
+const key=d=>{if(g.lock||g.ans.length>=3)return;g.ans+=d;show()};
+$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'✔'].map(k=>`<button class="${k=='✔'?'o':''}">${k}</button>`).join('');
+$('#pad').onclick=e=>{if(e.target.tagName!='BUTTON'||g.lock)return;const k=e.target.textContent;
+  if(k=='⌫'){g.ans=g.ans.slice(0,-1);show()}else if(k=='✔')check();else key(k)};
+addEventListener('keydown',e=>{if($('#game').hidden)return;
+  if(/^\d$/.test(e.key))key(e.key);else if(e.key=='Backspace'){g.ans=g.ans.slice(0,-1);show()}else if(e.key=='Enter')check()});
+
+function start(){g={i:0,s:0,c:0,st:0,rq:[],seen:new Set()};$('#menu').hidden=true;$('#end').hidden=true;$('#game').hidden=false;next()}
+$('#go').onclick=start;$('#again').onclick=start;
+$('#home').onclick=()=>{$('#end').hidden=true;$('#menu').hidden=false};
+const log=s=>{try{const L=JSON.parse(ld('psh','[]'));L.push({t:Date.now(),a:g.q.a,b:g.q.b,o:g.q.add?'+':'-',n:g.t,h:g.h,s,ms:Math.min(Date.now()-g.t0,300000),rp:g.rp?1:0});sv('psh',JSON.stringify(L.slice(-1500)))}catch(e){}};
+const sg=x=>x.o=='+'?'+':'−';
+function hist(){let L=[];try{L=JSON.parse(ld('psh','[]'))}catch(e){}
+  const pc=(a,b)=>b?Math.round(100*a/b)+'%':'–',easy=x=>x.s=='ok'&&!x.n&&!x.h;
+  if(!L.length){$('#hbody').textContent='Brak zapisanych działań. Zagraj pierwszą rundę!';return}
+  const op=o=>{const z=L.filter(x=>x.o==o);return `${z.length} działań, bez pomocy ${pc(z.filter(easy).length,z.length)}`};
+  const ok=L.filter(x=>x.s=='ok'),av=ok.length?Math.round(ok.reduce((a,x)=>a+x.ms,0)/ok.length/1000):0,G={};
+  L.forEach(x=>{const k=`${x.a} ${sg(x)} ${x.b}`,e=G[k]=G[k]||{k,e:0,h:0,b:0,f:0};e.e+=x.n;e.h+=x.h;if(x.s=='buy')e.b++;if(x.s=='fail')e.f++});
+  const hard=Object.values(G).map(e=>({...e,sc:e.e+e.h+3*(e.b+e.f)})).filter(e=>e.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,6);
+  const fm=d=>new Date(d).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const sy=x=>x.s=='buy'?'🔮 kupiony wynik':x.s=='fail'?'✖ nie udało się':easy(x)?'✔':`✔ z pomocą (błędy ${x.n}, podp. ${x.h})`;
+  const rows=L.slice(-40).reverse().map(x=>`<tr><td>${fm(x.t)}</td><td>${x.a} ${sg(x)} ${x.b}${x.rp?' (powtórka)':''}</td><td>${sy(x)}</td><td>${Math.round(x.ms/1000)} s</td></tr>`).join('');
+  $('#hbody').innerHTML=`<b>Podsumowanie</b><br>Działań: ${L.length}, dobrze od razu i bez pomocy: ${pc(L.filter(easy).length,L.length)}<br>Podpowiedzi: ${L.reduce((a,x)=>a+x.h,0)}, kupione wyniki: ${L.filter(x=>x.s=='buy').length}, poddane: ${L.filter(x=>x.s=='fail').length}<br>Dodawanie: ${op('+')}<br>Odejmowanie: ${op('-')}<br>Średni czas poprawnej odpowiedzi: ${av} s<br><br><b>Najtrudniejsze działania</b><br>${hard.length?hard.map(e=>`${e.k}: błędy ${e.e}, podp. ${e.h}, kupione ${e.b}, poddane ${e.f}`).join('<br>'):'Na razie brak.'}<br><br><b>Ostatnie 40</b><div style="overflow-x:auto"><table>${rows}</table></div>`}
+$('#hv').onclick=()=>{hist();$('#menu').hidden=true;$('#hist').hidden=false};
+$('#hback').onclick=()=>{$('#hist').hidden=true;$('#menu').hidden=false};
+let ct;$('#hclr').onclick=()=>{const b=$('#hclr');
+  if(!b.dataset.s){b.dataset.s=1;b.textContent='Na pewno? Kliknij jeszcze raz';ct=setTimeout(()=>{delete b.dataset.s;b.textContent='Wyczyść historię'},4000);return}
+  clearTimeout(ct);delete b.dataset.s;b.textContent='Wyczyść historię';try{localStorage.removeItem('psh')}catch(e){}hist()};
+const rl='🗑️ Zacznij od nowa';let rt;
+$('#rs').onclick=()=>{const b=$('#rs');
+  if(!b.dataset.s){b.dataset.s=1;b.textContent='Na pewno? Kliknij jeszcze raz (zniknie wszystko)';rt=setTimeout(()=>{delete b.dataset.s;b.textContent=rl},4000);return}
+  clearTimeout(rt);delete b.dataset.s;
+  try{['psp','psc','psi','psm'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  W=5;own=[];col();b.textContent='Zresetowano ✔ Zaczynasz od nowa!';setTimeout(()=>b.textContent=rl,2500)};
+col();
+</script>
+</body>
+</html>
